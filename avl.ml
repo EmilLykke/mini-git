@@ -19,7 +19,6 @@ module type ORDERED = sig
   (* for tests and the report *)
   val invariant : 'v t -> bool
   val height : 'v t -> int
-  val fresh_nodes : old:'v t -> 'v t -> int
 end
 
 module Make (K : ORDERED) : MAP with type key = K.t = struct
@@ -182,48 +181,4 @@ let cardinal tree = fold (fun _ _ c -> c + 1) tree 0
 
 let bindings tree = List.rev (fold (fun k v acc -> (k, v) :: acc) tree [])
 
-(* is this exact node (same memory block, ==) somewhere in old? search old by its key *)
-let rec shared node old =
-  match node, old with
-  | Node n, Node o ->
-    if node == old then true
-    else
-      let c = K.compare n.key o.key in
-      if c = 0 then false
-      else if c < 0 then shared node o.left
-      else shared node o.right
-  | _ -> false
-
-(* number of nodes in tree that were newly allocated, i.e. not shared with old.
-   if a node is shared, its whole subtree is shared too, so we stop there *)
-let rec fresh_nodes ~old tree =
-  match tree with
-  | Leaf -> 0
-  | Node n ->
-    if shared tree old then 0
-    else 1 + fresh_nodes ~old n.left + fresh_nodes ~old n.right
-
 end
-
-
-(* Test with print *)
-module IntMap = Make (Int)
-
-let () =
-  let t = List.fold_left (fun t k -> IntMap.add k "x" t) IntMap.empty (List.init 1000 Fun.id) in
-  Printf.printf "Valid tree: %b, height: %d\n" (IntMap.invariant t) (IntMap.height t);
-  Printf.printf "Cardinality: %d, height: %d\n" (IntMap.cardinal t) (IntMap.height t);
-  let t2 = IntMap.add 1000 "y" t in
-  Printf.printf "Fresh nodes after one add: %d\n" (IntMap.fresh_nodes ~old:t t2);
-  let t3 = IntMap.remove 500 t in
-  Printf.printf "After remove: valid %b, mem 500 = %b, cardinal %d\n"
-    (IntMap.invariant t3) (IntMap.mem 500 t3) (IntMap.cardinal t3)
-
-(* any ordered type works now, e.g. strings *)
-module StringMap = Make (String)
-
-let () =
-  let t = List.fold_left (fun t k -> StringMap.add k (String.length k) t) StringMap.empty
-      [ "pear"; "apple"; "fig"; "banana"; "kiwi" ] in
-  Printf.printf "String keys valid: %b, bindings: %s\n" (StringMap.invariant t)
-    (String.concat ", " (List.map fst (StringMap.bindings t)))

@@ -1,5 +1,13 @@
-; each .ml file in this folder is its own small program
+; avl.ml is a library so other files can use it as Avl
+(library
+ (name avl)
+ (modules avl)
+ (flags (:standard -w -32 -warn-error -a)))
+
+; each of these .ml files is its own small program
 (executables
- (names avl bst test)
+ (names main)
+ (modules main)
+ (libraries avl)
  ; show warnings in the editor but don't fail the build; -32 hides "unused value"
  (flags (:standard -w -32 -warn-error -a)))
