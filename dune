@@ -16,12 +16,4 @@
  (flags
   (:standard -w -32 -warn-error -a)))
 
-; test_avl.ml is run by: dune test
-; a failing assert makes the test exit non-zero, so dune test fails
-
-(test
- (name test_avl)
- (modules test_avl)
- (libraries avl)
- (flags
-  (:standard -w -32 -warn-error -a)))
+; the tests live in tests/ and are set up in tests/dune

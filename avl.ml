@@ -22,6 +22,7 @@ module type MAP = sig
   (* for tests and the report *)
   val invariant : 'v t -> bool
   val height : 'v t -> int
+  val fresh_nodes : old:'v t -> 'v t -> int
 end
 
 module Make (K : ORDERED) : MAP with type key = K.t = struct
