@@ -203,5 +203,7 @@ module Make (K : ORDERED) : MAP with type key = K.t = struct
   (* in key order *)
 
   let cardinal tree = fold (fun _ _ c -> c + 1) tree 0
+
+  (*Returns a sorted list*)
   let bindings tree = List.rev (fold (fun k v acc -> (k, v) :: acc) tree [])
 end

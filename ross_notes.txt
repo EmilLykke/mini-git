@@ -1,0 +1,19 @@
+
+#Check sequense nu som python
+def check_sequence(n):
+    ops = [random_op() for _ in range(n)]
+
+    t, m, versions = IntMap.empty, [], []
+    for op in ops:
+        t2 = apply_tree(t, op)
+        m2 = apply_model(m, op)
+        assert IntMap.invariant(t2)
+        assert IntMap.bindings(t2) == m2
+        match op:
+            case Add(k, v): assert IntMap.find_opt(k, t2) == Some(v)
+            case Remove(k): assert IntMap.find_opt(k, t2) == None
+        versions = [(t2, m2)] + versions
+        t, m = t2, m2
+
+    for (t, m) in versions:
+        assert IntMap.bindings(t) == m

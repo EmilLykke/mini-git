@@ -1,13 +1,27 @@
 ; avl.ml is a library so other files can use it as Avl
+
 (library
  (name avl)
  (modules avl)
- (flags (:standard -w -32 -warn-error -a)))
+ (flags
+  (:standard -w -32 -warn-error -a)))
 
-; each of these .ml files is its own small program
-(executables
- (names main)
+; main.ml is the program you run with: dune exec ./main.exe
+
+(executable
+ (name main)
  (modules main)
  (libraries avl)
  ; show warnings in the editor but don't fail the build; -32 hides "unused value"
- (flags (:standard -w -32 -warn-error -a)))
+ (flags
+  (:standard -w -32 -warn-error -a)))
+
+; test_avl.ml is run by: dune test
+; a failing assert makes the test exit non-zero, so dune test fails
+
+(test
+ (name test_avl)
+ (modules test_avl)
+ (libraries avl)
+ (flags
+  (:standard -w -32 -warn-error -a)))
