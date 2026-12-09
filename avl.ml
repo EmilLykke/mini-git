@@ -1,15 +1,62 @@
 
-type 'v tree_type =
-| Leaf
-| Node of {
-    key: int;
-    value : 'v;
-    height: int;
-    left: 'v tree_type;
-    right: 'v tree_type;
-  }
+  (*Test with print*)
+let () =
+  let t = List.fold_left (fun t k -> add k "x" t) Leaf (List.init 1000 Fun.id) in
+  Printf.printf "Valid tree: %b, height: %d\n" (invariant t) (height t)
 
 
+
+let () =
+  let t = List.fold_left (fun t k -> add k "x" t) Leaf (List.init 1000 Fun.id) in
+  Printf.printf "Cardinality: %d, height: %d\n" (cardinal t) (height t)
+
+
+
+
+  (* avl.ml *)
+module type ORDERED = sig
+  type t
+  val compare : t -> t -> int (* negative: a < b, 0: equal, positive: a > b *)
+  end
+  module type MAP = sig
+  type key
+  type 'v t   (* abstract *)
+  val empty : 'v t
+  val is_empty : 'v t -> bool
+  val add : key -> 'v -> 'v t -> 'v t
+  val find_opt : key -> 'v t -> 'v option
+  val mem : key -> 'v t -> bool
+  val remove : key -> 'v t -> 'v t
+  val cardinal : 'v t -> int
+  val bindings : 'v t -> (key * 'v) list (* sorted by key *)
+  val fold : (key -> 'v -> 'a -> 'a) -> 'v t -> 'a -> 'a
+
+  (* for tests and the report *)
+  val invariant : 'v t -> bool
+  val height : 'v t -> int
+  val fresh_nodes : old:'v t -> 'v t -> int
+end
+
+module Make (K : ORDERED) : MAP with type key = K.t = struct
+  type key = K.t
+
+  type 'v tree_type =
+    | Leaf
+    | Node of {
+      key : key; (* was int: now any ordered type *)
+      value : 'v;
+      height : int;
+      left : 'v tree_type;
+      right : 'v tree_type;
+    }
+
+  type 'v t = 'v tree_type (* the signature calls it t *)
+
+  let empty = Leaf
+  let is_empty = function Leaf -> true | Node _ -> false
+
+
+  
 let rec find_opt key tree =
   match tree with
   | Leaf -> None
@@ -95,20 +142,13 @@ let rec add k v tree =
     else new_node k v n.left n.right
   else if k < n.key then
     let new_left = add k v n.left in
-    if new_left == n.left then tree else rebalance n.key n.value new_left
-    n.right
+    if new_left == n.left then tree else rebalance n.key n.value new_left n.right
   else
     let new_right = add k v n.right in
-    if new_right == n.right then tree else rebalance n.key n.value n.left
-    new_right
+    if new_right == n.right then tree else rebalance n.key n.value n.left new_right
 
 
-    
-let () =
-  let t = List.fold_left (fun t k -> add k "x" t) Leaf (List.init 1000 Fun.id) in
-  Printf.printf "valid: %b, height: %d\n" (invariant t) (height t)
-
-
+  
 (*finds the minimal value in a tree*)
 let rec min_binding tree = match tree with
   | Leaf -> raise Not_found
@@ -125,7 +165,8 @@ let rec remove_min tree = match tree with
 (* join two trees where every key in l < every key in r *)
 let merge l r = match l, r with
   | Leaf, t | t, Leaf -> t
-  | _ -> let (k, v) = min_binding r in rebalance k v l (remove_min r)
+  | _ -> let (k, v) = min_binding r in 
+    rebalance k v l (remove_min r)
 
 
 let rec remove k tree = match tree with
@@ -138,3 +179,15 @@ let rec remove k tree = match tree with
     else
       let new_right = remove k n.right in
       if new_right == n.right then tree else rebalance n.key n.value n.left new_right
+
+
+
+let rec fold f tree acc = match tree with
+  | Leaf -> acc
+  | Node n -> fold f n.right (f n.key n.value (fold f n.left acc)) (* in key order *)
+
+let cardinal tree = fold (fun _ _ c -> c + 1) tree 0
+
+let bindings tree = List.rev (fold (fun k v acc -> (k, v) :: acc) tree [])
+
+end
