@@ -1,0 +1,5 @@
+; each .ml file in this folder is its own small program
+(executables
+ (names avl bst test)
+ ; show warnings in the editor but don't fail the build; -32 hides "unused value"
+ (flags (:standard -w -32 -warn-error -a)))
