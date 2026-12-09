@@ -107,3 +107,34 @@ let rec add k v tree =
 let () =
   let t = List.fold_left (fun t k -> add k "x" t) Leaf (List.init 1000 Fun.id) in
   Printf.printf "valid: %b, height: %d\n" (invariant t) (height t)
+
+
+(*finds the minimal value in a tree*)
+let rec min_binding tree = match tree with
+  | Leaf -> raise Not_found
+  | Node { left = Leaf; key; value; _ } -> (key, value)
+  | Node n -> min_binding n.left
+
+
+let rec remove_min tree = match tree with
+  | Leaf -> invalid_arg "remove_min"
+  | Node { left = Leaf; right; _ } -> right
+  | Node n -> rebalance n.key n.value (remove_min n.left) n.right
+
+
+(* join two trees where every key in l < every key in r *)
+let merge l r = match l, r with
+  | Leaf, t | t, Leaf -> t
+  | _ -> let (k, v) = min_binding r in rebalance k v l (remove_min r)
+
+
+let rec remove k tree = match tree with
+  | Leaf -> Leaf (* key absent: nothing changes *)
+  | Node n ->
+    if k = n.key then merge n.left n.right
+    else if k < n.key then
+      let new_left = remove k n.left in
+      if new_left == n.left then tree else rebalance n.key n.value new_left n.right
+    else
+      let new_right = remove k n.right in
+      if new_right == n.right then tree else rebalance n.key n.value n.left new_right
