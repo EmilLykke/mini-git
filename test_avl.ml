@@ -35,7 +35,7 @@ let check_sequence len =
         (t', m', (t', m') :: versions))
       (IntMap.empty, [], []) ops
   in
-  (* persistence: old versions never changed *)
+  (* persistence check: old versions never changed *)
   List.iter (fun (t, m) -> assert (IntMap.bindings t = m)) versions
 
 let () =

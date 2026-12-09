@@ -42,6 +42,7 @@ module Make (K : ORDERED) : MAP with type key = K.t = struct
   let empty = Leaf
   let is_empty = function Leaf -> true | Node _ -> false
 
+  (*Returns a value*)
   let rec find_opt key tree =
     match tree with
     | Leaf -> None
@@ -50,6 +51,26 @@ module Make (K : ORDERED) : MAP with type key = K.t = struct
         if c = 0 then Some n.value
         else if c < 0 then find_opt key n.left
         else find_opt key n.right
+
+  (*Returns a node*)
+  (* the node holding key k in tree, or Leaf *)
+  let rec find_node k tree =
+    match tree with
+    | Leaf -> Leaf
+    | Node n ->
+        let c = K.compare k n.key in
+        if c = 0 then tree
+        else if c < 0 then find_node k n.left
+        else find_node k n.right
+
+  (* A node is shared iff old's node for the same key is the same block.
+     A shared node means a shared subtree, so stop there. *)
+  let rec fresh_nodes ~old tree =
+    match tree with
+    | Leaf -> 0
+    | Node n ->
+        if find_node n.key old == tree then 0
+        else 1 + fresh_nodes ~old n.left + fresh_nodes ~old n.right
 
   let mem key tree = find_opt key tree <> None
   let height = function Leaf -> 0 | Node n -> n.height
