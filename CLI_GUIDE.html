@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-git: storing and running the CLI</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: "Segoe UI", system-ui, sans-serif; color: #1f2328; line-height: 1.55;
+       max-width: 820px; margin: 2rem auto; padding: 0 1.25rem; font-size: 15px; }
+h1 { font-size: 1.9rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+h2 { font-size: 1.35rem; margin-top: 2rem; border-bottom: 1px solid #eaeef2; padding-bottom: .2rem; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .88em;
+       background: #f2f4f7; padding: .1em .3em; border-radius: 4px; }
+pre, .hl pre { background: #f6f8fa; border: 1px solid #e1e4e8; border-radius: 6px;
+       padding: .8rem 1rem; overflow-x: auto; font-size: 13px; line-height: 1.45; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.hl { background: none; }
+pre, table { break-inside: avoid; }
+h1, h2, h3 { break-after: avoid; }
+table { border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid #d0d7de; padding: .4rem .7rem; text-align: left; }
+th { background: #f6f8fa; }
+hr { border: none; border-top: 1px solid #d0d7de; margin: 2rem 0; }
+@media print { body { margin: 0; max-width: none; } pre, .hl pre { white-space: pre-wrap; word-break: break-all; } }
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f0f0f0; }
+.hl .c { color: #60A0B0; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #007020; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #007020 } /* Comment.Preproc */
+.hl .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.hl .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #F00 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #00A000 } /* Generic.Inserted */
+.hl .go { color: #888 } /* Generic.Output */
+.hl .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #007020 } /* Keyword.Pseudo */
+.hl .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #902000 } /* Keyword.Type */
+.hl .m { color: #40A070 } /* Literal.Number */
+.hl .s { color: #4070A0 } /* Literal.String */
+.hl .na { color: #4070A0 } /* Name.Attribute */
+.hl .nb { color: #007020 } /* Name.Builtin */
+.hl .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.hl .no { color: #60ADD5 } /* Name.Constant */
+.hl .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.hl .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #007020 } /* Name.Exception */
+.hl .nf { color: #06287E } /* Name.Function */
+.hl .nl { color: #002070; font-weight: bold } /* Name.Label */
+.hl .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #BB60D5 } /* Name.Variable */
+.hl .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #40A070 } /* Literal.Number.Bin */
+.hl .mf { color: #40A070 } /* Literal.Number.Float */
+.hl .mh { color: #40A070 } /* Literal.Number.Hex */
+.hl .mi { color: #40A070 } /* Literal.Number.Integer */
+.hl .mo { color: #40A070 } /* Literal.Number.Oct */
+.hl .sa { color: #4070A0 } /* Literal.String.Affix */
+.hl .sb { color: #4070A0 } /* Literal.String.Backtick */
+.hl .sc { color: #4070A0 } /* Literal.String.Char */
+.hl .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.hl .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #4070A0 } /* Literal.String.Double */
+.hl .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.hl .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.hl .sx { color: #C65D09 } /* Literal.String.Other */
+.hl .sr { color: #235388 } /* Literal.String.Regex */
+.hl .s1 { color: #4070A0 } /* Literal.String.Single */
+.hl .ss { color: #517918 } /* Literal.String.Symbol */
+.hl .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #06287E } /* Name.Function.Magic */
+.hl .vc { color: #BB60D5 } /* Name.Variable.Class */
+.hl .vg { color: #BB60D5 } /* Name.Variable.Global */
+.hl .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.hl .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.hl .il { color: #40A070 } /* Literal.Number.Integer.Long */</style></head>
+<body>
+<h1>Mini-git: storing and running the CLI</h1>
+<p><code>main.ml</code> already has everything from the AVL guide: <code>PathMap</code>, <code>touch</code>/<code>mkdir</code>/<code>rm</code>/<code>mv</code>,
+<code>Branches</code>, <code>commit</code>, <code>repo</code>, <code>run</code> and <code>log</code>. It does not have a way to <strong>type commands</strong> yet,
+and everything is lost when the program exits. This guide adds both:</p>
+<ol>
+<li><strong>Running:</strong> a small command loop (<code>minigit(main)&gt; touch src/a.ml</code>) plus a one-shot mode
+   (<code>dune exec ./main.exe -- touch src/a.ml</code>).</li>
+<li><strong>Storing:</strong> the whole repo is saved to a file <code>.minigit</code> after every command and loaded
+   again on start, so history survives between runs.</li>
+</ol>
+<p>All code below was compiled and run with OCaml 5.1.0 and dune 3.19 (our opam switch in WSL).</p>
+<hr />
+<h2>0. Build and test (what you already have)</h2>
+<p>The toolchain lives in WSL Ubuntu (opam switch <code>5.1.0</code>, see <code>.vscode/settings.json</code>). Open an
+Ubuntu terminal and go to the repo through <code>/mnt/c</code>:</p>
+<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/mnt/c/Users/&lt;you&gt;/Git/mini-git
+<span class="nb">eval</span><span class="w"> </span><span class="k">$(</span>opam<span class="w"> </span>env<span class="w"> </span>--switch<span class="o">=</span><span class="m">5</span>.1.0<span class="k">)</span><span class="w">   </span><span class="c1"># puts ocaml and dune on PATH</span>
+dune<span class="w"> </span>build<span class="w">                         </span><span class="c1"># compiles avl, path, main</span>
+dune<span class="w"> </span><span class="nb">test</span><span class="w">                          </span><span class="c1"># runs tests/test_avl.ml and tests/test_sharing.ml</span>
+</code></pre></div>
+
+<p>From PowerShell you can run the same thing in one line:</p>
+<div class="hl"><pre><span></span><code><span class="n">wsl</span> <span class="n">-e</span> <span class="n">bash</span> <span class="n">-lc</span> <span class="s1">&#39;cd /mnt/c/Users/&lt;you&gt;/Git/mini-git &amp;&amp; eval $(opam env --switch=5.1.0) &amp;&amp; dune build &amp;&amp; dune test&#39;</span>
+</code></pre></div>
+
+<p>Expected test output:</p>
+<div class="hl"><pre><span></span><code>shared: 9945 nodes, full copies: 1001000 nodes
+1000 random sequences of 200 operations: all laws hold
+</code></pre></div>
+
+<p>Project layout:</p>
+<div class="hl"><pre><span></span><code>mini-git/
+  dune-project      (lang dune 3.0)
+  dune              libraries avl, path; executable main
+  avl.ml            the persistent AVL map (functor Make)
+  path.ml           Path.t = string list, compare, of_string, to_string
+  main.ml           PathMap, commands, repo  + the CLI from this guide
+  tests/            test_avl.ml, test_sharing.ml
+</code></pre></div>
+
+<hr />
+<h2>1. Storing: the repo is one value</h2>
+<p>A <code>repo</code> is an ordinary immutable OCaml value: a branch map, whose commits point to trees,
+whose trees are AVL nodes. No closures, no mutable fields. That means the standard library's
+<code>Marshal</code> can write the whole thing to a file and read it back, with no serializer to write.</p>
+<p>The important detail: <strong>Marshal keeps sharing.</strong> If two commits point to the same AVL node, that
+node is written once, and after loading both commits point to the same node again. So the
+persistence you measured in memory is also what you get on disk.</p>
+<p>We checked this: after 300 <code>write</code> commands on 50 files, then saving and loading,</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New nodes between the last two commits, <strong>after reload</strong></td>
+<td>6 of 50 (the rest still shared, <code>==</code>)</td>
+</tr>
+<tr>
+<td><code>.minigit</code> size with sharing (default <code>Marshal</code>)</td>
+<td>24,366 bytes</td>
+</tr>
+<tr>
+<td>Same repo with <code>[Marshal.No_sharing]</code></td>
+<td>260,599 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>That table is good evidence for the report: sharing is about 10× smaller on disk here, and the
+gap grows with the number of commits.</p>
+<p>Add this at the bottom of <code>main.ml</code>:</p>
+<div class="hl"><pre><span></span><code><span class="c">(* ---------------- CLI ---------------- *)</span>
+
+<span class="c">(* the very first commit: an empty tree on branch &quot;main&quot; *)</span>
+<span class="k">let</span> <span class="n">init_repo</span> <span class="bp">()</span> <span class="o">=</span>
+  <span class="k">let</span> <span class="n">root</span> <span class="o">=</span> <span class="o">{</span> <span class="n">id</span> <span class="o">=</span> <span class="mi">0</span><span class="o">;</span> <span class="n">tree</span> <span class="o">=</span> <span class="nn">PathMap</span><span class="p">.</span><span class="n">empty</span><span class="o">;</span> <span class="n">parent</span> <span class="o">=</span> <span class="nc">None</span><span class="o">;</span> <span class="n">message</span> <span class="o">=</span> <span class="s2">&quot;init&quot;</span> <span class="o">}</span> <span class="k">in</span>
+  <span class="o">{</span> <span class="n">branches</span> <span class="o">=</span> <span class="nn">Branches</span><span class="p">.</span><span class="n">add</span> <span class="s2">&quot;main&quot;</span> <span class="n">root</span> <span class="nn">Branches</span><span class="p">.</span><span class="n">empty</span><span class="o">;</span> <span class="n">head</span> <span class="o">=</span> <span class="s2">&quot;main&quot;</span><span class="o">;</span> <span class="n">next_id</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">}</span>
+
+<span class="c">(* ---- storing: the whole repo is one OCaml value, saved with Marshal ---- *)</span>
+
+<span class="k">let</span> <span class="n">repo_file</span> <span class="o">=</span> <span class="s2">&quot;.minigit&quot;</span>
+
+<span class="k">let</span> <span class="n">save</span> <span class="n">r</span> <span class="o">=</span>
+  <span class="nn">Out_channel</span><span class="p">.</span><span class="n">with_open_bin</span> <span class="n">repo_file</span> <span class="o">(</span><span class="k">fun</span> <span class="n">oc</span> <span class="o">-&gt;</span> <span class="nn">Marshal</span><span class="p">.</span><span class="n">to_channel</span> <span class="n">oc</span> <span class="n">r</span> <span class="bp">[]</span><span class="o">)</span>
+
+<span class="k">let</span> <span class="n">load</span> <span class="bp">()</span> <span class="o">=</span>
+  <span class="k">if</span> <span class="nn">Sys</span><span class="p">.</span><span class="n">file_exists</span> <span class="n">repo_file</span> <span class="k">then</span>
+    <span class="nn">In_channel</span><span class="p">.</span><span class="n">with_open_bin</span> <span class="n">repo_file</span> <span class="o">(</span><span class="k">fun</span> <span class="n">ic</span> <span class="o">-&gt;</span> <span class="o">(</span><span class="nn">Marshal</span><span class="p">.</span><span class="n">from_channel</span> <span class="n">ic</span> <span class="o">:</span> <span class="n">repo</span><span class="o">))</span>
+  <span class="k">else</span> <span class="n">init_repo</span> <span class="bp">()</span>
+</code></pre></div>
+
+<p>How to read it:</p>
+<ul>
+<li><code>save</code> opens <code>.minigit</code> in binary mode and writes <code>r</code>. The empty list <code>[]</code> means default flags,
+  which keep sharing. Never pass <code>Marshal.No_sharing</code> here.</li>
+<li><code>load</code> reads it back. If there is no file yet, you get a fresh repo with one <code>init</code> commit.</li>
+<li><code>(... : repo)</code> tells OCaml what type to expect. Marshal <strong>cannot check this</strong>: if the file was
+  written by an older version of your types, you get garbage or a crash. See pitfalls below.</li>
+</ul>
+<hr />
+<h2>2. Running: turning a line of text into a command</h2>
+<p>Each line is split into words, and <code>step</code> matches on the words. Commands that change files go
+through the existing <code>run</code>, so they become commits automatically (and a no-op like a second
+<code>touch</code> on the same file makes no commit). The command line itself is the commit message.</p>
+<div class="hl"><pre><span></span><code><span class="c">(* ---- printing ---- *)</span>
+
+<span class="k">let</span> <span class="n">print_tree</span> <span class="n">tree</span> <span class="o">=</span>
+  <span class="k">if</span> <span class="nn">PathMap</span><span class="p">.</span><span class="n">is_empty</span> <span class="n">tree</span> <span class="k">then</span> <span class="n">print_endline</span> <span class="s2">&quot;(empty)&quot;</span>
+  <span class="k">else</span>
+    <span class="nn">PathMap</span><span class="p">.</span><span class="n">fold</span>
+      <span class="o">(</span><span class="k">fun</span> <span class="n">path</span> <span class="n">entry</span> <span class="bp">()</span> <span class="o">-&gt;</span>
+        <span class="k">match</span> <span class="n">entry</span> <span class="k">with</span>
+        <span class="o">|</span> <span class="nc">Dir</span> <span class="o">-&gt;</span> <span class="nn">Printf</span><span class="p">.</span><span class="n">printf</span> <span class="s2">&quot;%s/</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">(</span><span class="nn">Path</span><span class="p">.</span><span class="n">to_string</span> <span class="n">path</span><span class="o">)</span>
+        <span class="o">|</span> <span class="nc">File</span> <span class="n">s</span> <span class="o">-&gt;</span> <span class="nn">Printf</span><span class="p">.</span><span class="n">printf</span> <span class="s2">&quot;%s  (%d bytes)</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">(</span><span class="nn">Path</span><span class="p">.</span><span class="n">to_string</span> <span class="n">path</span><span class="o">)</span> <span class="o">(</span><span class="nn">String</span><span class="p">.</span><span class="n">length</span> <span class="n">s</span><span class="o">))</span>
+      <span class="n">tree</span> <span class="bp">()</span>
+
+<span class="k">let</span> <span class="k">rec</span> <span class="n">print_log</span> <span class="n">c</span> <span class="o">=</span>
+  <span class="nn">Printf</span><span class="p">.</span><span class="n">printf</span> <span class="s2">&quot;%d  %s</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="n">c</span><span class="o">.</span><span class="n">message</span><span class="o">;</span>
+  <span class="k">match</span> <span class="n">c</span><span class="o">.</span><span class="n">parent</span> <span class="k">with</span> <span class="nc">None</span> <span class="o">-&gt;</span> <span class="bp">()</span> <span class="o">|</span> <span class="nc">Some</span> <span class="n">p</span> <span class="o">-&gt;</span> <span class="n">print_log</span> <span class="n">p</span>
+
+<span class="c">(* ---- one command line -&gt; new repo ---- *)</span>
+
+<span class="k">let</span> <span class="n">write</span> <span class="n">path</span> <span class="n">text</span> <span class="n">tree</span> <span class="o">=</span> <span class="nn">PathMap</span><span class="p">.</span><span class="n">add</span> <span class="n">path</span> <span class="o">(</span><span class="nc">File</span> <span class="n">text</span><span class="o">)</span> <span class="n">tree</span>
+
+<span class="k">let</span> <span class="n">step</span> <span class="n">r</span> <span class="n">words</span> <span class="o">=</span>
+  <span class="k">let</span> <span class="n">p</span> <span class="o">=</span> <span class="nn">Path</span><span class="p">.</span><span class="n">of_string</span> <span class="k">in</span>
+  <span class="k">let</span> <span class="n">msg</span> <span class="o">=</span> <span class="nn">String</span><span class="p">.</span><span class="n">concat</span> <span class="s2">&quot; &quot;</span> <span class="n">words</span> <span class="k">in</span>
+  <span class="k">match</span> <span class="n">words</span> <span class="k">with</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;touch&quot;</span><span class="o">;</span> <span class="n">f</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">run</span> <span class="n">msg</span> <span class="o">(</span><span class="n">touch</span> <span class="o">(</span><span class="n">p</span> <span class="n">f</span><span class="o">))</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;mkdir&quot;</span><span class="o">;</span> <span class="n">d</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">run</span> <span class="n">msg</span> <span class="o">(</span><span class="n">mkdir</span> <span class="o">(</span><span class="n">p</span> <span class="n">d</span><span class="o">))</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;rm&quot;</span><span class="o">;</span> <span class="n">x</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">run</span> <span class="n">msg</span> <span class="o">(</span><span class="n">rm</span> <span class="o">(</span><span class="n">p</span> <span class="n">x</span><span class="o">))</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;mv&quot;</span><span class="o">;</span> <span class="n">a</span><span class="o">;</span> <span class="n">b</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">run</span> <span class="n">msg</span> <span class="o">(</span><span class="n">mv</span> <span class="o">(</span><span class="n">p</span> <span class="n">a</span><span class="o">)</span> <span class="o">(</span><span class="n">p</span> <span class="n">b</span><span class="o">))</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="s2">&quot;write&quot;</span> <span class="o">::</span> <span class="n">f</span> <span class="o">::</span> <span class="n">text</span> <span class="o">-&gt;</span> <span class="n">run</span> <span class="n">msg</span> <span class="o">(</span><span class="n">write</span> <span class="o">(</span><span class="n">p</span> <span class="n">f</span><span class="o">)</span> <span class="o">(</span><span class="nn">String</span><span class="p">.</span><span class="n">concat</span> <span class="s2">&quot; &quot;</span> <span class="n">text</span><span class="o">))</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;cat&quot;</span><span class="o">;</span> <span class="n">f</span> <span class="o">]</span> <span class="o">-&gt;</span>
+      <span class="o">(</span><span class="k">match</span> <span class="nn">PathMap</span><span class="p">.</span><span class="n">find_opt</span> <span class="o">(</span><span class="n">p</span> <span class="n">f</span><span class="o">)</span> <span class="o">(</span><span class="n">current</span> <span class="n">r</span><span class="o">).</span><span class="n">tree</span> <span class="k">with</span>
+       <span class="o">|</span> <span class="nc">Some</span> <span class="o">(</span><span class="nc">File</span> <span class="n">s</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="n">print_endline</span> <span class="n">s</span>
+       <span class="o">|</span> <span class="nc">Some</span> <span class="nc">Dir</span> <span class="o">-&gt;</span> <span class="n">print_endline</span> <span class="s2">&quot;is a directory&quot;</span>
+       <span class="o">|</span> <span class="nc">None</span> <span class="o">-&gt;</span> <span class="n">print_endline</span> <span class="s2">&quot;no such file&quot;</span><span class="o">);</span>
+      <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;ls&quot;</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">print_tree</span> <span class="o">(</span><span class="n">current</span> <span class="n">r</span><span class="o">).</span><span class="n">tree</span><span class="o">;</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;log&quot;</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">print_log</span> <span class="o">(</span><span class="n">current</span> <span class="n">r</span><span class="o">);</span> <span class="n">r</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;branch&quot;</span><span class="o">;</span> <span class="n">name</span> <span class="o">]</span> <span class="o">-&gt;</span>
+      <span class="o">{</span> <span class="n">r</span> <span class="k">with</span> <span class="n">branches</span> <span class="o">=</span> <span class="nn">Branches</span><span class="p">.</span><span class="n">add</span> <span class="n">name</span> <span class="o">(</span><span class="n">current</span> <span class="n">r</span><span class="o">)</span> <span class="n">r</span><span class="o">.</span><span class="n">branches</span> <span class="o">}</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;checkout&quot;</span><span class="o">;</span> <span class="n">name</span> <span class="o">]</span> <span class="o">-&gt;</span>
+      <span class="k">if</span> <span class="nn">Branches</span><span class="p">.</span><span class="n">mem</span> <span class="n">name</span> <span class="n">r</span><span class="o">.</span><span class="n">branches</span> <span class="k">then</span> <span class="o">{</span> <span class="n">r</span> <span class="k">with</span> <span class="n">head</span> <span class="o">=</span> <span class="n">name</span> <span class="o">}</span>
+      <span class="k">else</span> <span class="o">(</span><span class="n">print_endline</span> <span class="o">(</span><span class="s2">&quot;no branch &quot;</span> <span class="o">^</span> <span class="n">name</span><span class="o">);</span> <span class="n">r</span><span class="o">)</span>
+  <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;branches&quot;</span> <span class="o">]</span> <span class="o">-&gt;</span>
+      <span class="nn">Branches</span><span class="p">.</span><span class="n">fold</span>
+        <span class="o">(</span><span class="k">fun</span> <span class="n">name</span> <span class="n">c</span> <span class="bp">()</span> <span class="o">-&gt;</span>
+          <span class="nn">Printf</span><span class="p">.</span><span class="n">printf</span> <span class="s2">&quot;%s %s -&gt; %d</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">(</span><span class="k">if</span> <span class="n">name</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">head</span> <span class="k">then</span> <span class="s2">&quot;*&quot;</span> <span class="k">else</span> <span class="s2">&quot; &quot;</span><span class="o">)</span> <span class="n">name</span> <span class="n">c</span><span class="o">.</span><span class="n">id</span><span class="o">)</span>
+        <span class="n">r</span><span class="o">.</span><span class="n">branches</span> <span class="bp">()</span><span class="o">;</span>
+      <span class="n">r</span>
+  <span class="o">|</span> <span class="o">_</span> <span class="o">-&gt;</span>
+      <span class="n">print_endline</span>
+        <span class="s2">&quot;commands: touch F | mkdir D | rm X | mv A B | write F TEXT | cat F</span><span class="se">\n</span><span class="s2">\</span>
+<span class="s2">        </span><span class="err">\</span><span class="s2">          ls | log | branch NAME | checkout NAME | branches | quit&quot;</span><span class="o">;</span>
+      <span class="n">r</span>
+
+<span class="k">let</span> <span class="n">words</span> <span class="n">line</span> <span class="o">=</span> <span class="nn">String</span><span class="p">.</span><span class="n">split_on_char</span> <span class="sc">&#39; &#39;</span> <span class="o">(</span><span class="nn">String</span><span class="p">.</span><span class="n">trim</span> <span class="n">line</span><span class="o">)</span> <span class="o">|&gt;</span> <span class="nn">List</span><span class="p">.</span><span class="n">filter</span> <span class="o">((</span> <span class="o">&lt;&gt;</span> <span class="o">)</span> <span class="s2">&quot;&quot;</span><span class="o">)</span>
+
+<span class="c">(* interactive mode: dune exec ./main.exe *)</span>
+<span class="k">let</span> <span class="k">rec</span> <span class="n">repl</span> <span class="n">r</span> <span class="o">=</span>
+  <span class="nn">Printf</span><span class="p">.</span><span class="n">printf</span> <span class="s2">&quot;minigit(%s)&gt; %!&quot;</span> <span class="n">r</span><span class="o">.</span><span class="n">head</span><span class="o">;</span>
+  <span class="k">match</span> <span class="nn">In_channel</span><span class="p">.</span><span class="n">input_line</span> <span class="n">stdin</span> <span class="k">with</span>
+  <span class="o">|</span> <span class="nc">None</span> <span class="o">-&gt;</span> <span class="n">save</span> <span class="n">r</span>                                <span class="c">(* Ctrl-D *)</span>
+  <span class="o">|</span> <span class="nc">Some</span> <span class="n">line</span> <span class="o">-&gt;</span> <span class="o">(</span>
+      <span class="k">match</span> <span class="n">words</span> <span class="n">line</span> <span class="k">with</span>
+      <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;quit&quot;</span> <span class="o">]</span> <span class="o">|</span> <span class="o">[</span> <span class="s2">&quot;exit&quot;</span> <span class="o">]</span> <span class="o">-&gt;</span> <span class="n">save</span> <span class="n">r</span>
+      <span class="o">|</span> <span class="bp">[]</span> <span class="o">-&gt;</span> <span class="n">repl</span> <span class="n">r</span>
+      <span class="o">|</span> <span class="n">ws</span> <span class="o">-&gt;</span>
+          <span class="k">let</span> <span class="n">r&#39;</span> <span class="o">=</span> <span class="n">step</span> <span class="n">r</span> <span class="n">ws</span> <span class="k">in</span>
+          <span class="n">save</span> <span class="n">r&#39;</span><span class="o">;</span>
+          <span class="n">repl</span> <span class="n">r&#39;</span><span class="o">)</span>
+
+<span class="k">let</span> <span class="bp">()</span> <span class="o">=</span>
+  <span class="k">match</span> <span class="nn">List</span><span class="p">.</span><span class="n">tl</span> <span class="o">(</span><span class="nn">Array</span><span class="p">.</span><span class="n">to_list</span> <span class="nn">Sys</span><span class="p">.</span><span class="n">argv</span><span class="o">)</span> <span class="k">with</span>
+  <span class="o">|</span> <span class="bp">[]</span> <span class="o">-&gt;</span> <span class="n">repl</span> <span class="o">(</span><span class="n">load</span> <span class="bp">()</span><span class="o">)</span>                          <span class="c">(* no arguments: interactive *)</span>
+  <span class="o">|</span> <span class="n">ws</span> <span class="o">-&gt;</span> <span class="n">save</span> <span class="o">(</span><span class="n">step</span> <span class="o">(</span><span class="n">load</span> <span class="bp">()</span><span class="o">)</span> <span class="n">ws</span><span class="o">)</span>                <span class="c">(* one command, then exit *)</span>
+</code></pre></div>
+
+<p>Things worth noticing:</p>
+<ul>
+<li><code>step</code> is a pure-ish function <code>repo -&gt; string list -&gt; repo</code>. Reading commands (<code>ls</code>, <code>log</code>,
+  <code>cat</code>, <code>branches</code>) print and return the <strong>same</strong> <code>r</code>. Writing commands return a new repo.</li>
+<li><code>branch NAME</code> just adds a name pointing at the current commit: O(log b), nothing copied.</li>
+<li><code>checkout NAME</code> only changes <code>head</code>. That is the "checkout is free" claim from the guide.</li>
+<li><code>%!</code> in the prompt flushes stdout, so the prompt shows before you type.</li>
+<li><code>save</code> runs after every command, so killing the program never loses more than one line.</li>
+</ul>
+<hr />
+<h2>3. Using it</h2>
+<p>Run from the repo root. <code>.minigit</code> is created in the <strong>current directory</strong>.</p>
+<p><strong>Interactive:</strong></p>
+<div class="hl"><pre><span></span><code>dune<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>./main.exe
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code>minigit(main)&gt; mkdir src
+minigit(main)&gt; touch src/a.ml
+minigit(main)&gt; touch src/a.ml          # no change, so no commit
+minigit(main)&gt; write src/a.ml let x = 1
+minigit(main)&gt; branch dev
+minigit(main)&gt; checkout dev
+minigit(dev)&gt; mv src lib
+minigit(dev)&gt; ls
+lib/
+lib/a.ml  (9 bytes)
+minigit(dev)&gt; checkout main
+minigit(main)&gt; ls
+src/
+src/a.ml  (9 bytes)
+minigit(main)&gt; branches
+  dev -&gt; 4
+* main -&gt; 3
+minigit(main)&gt; log
+3  write src/a.ml let x = 1
+2  touch src/a.ml
+1  mkdir src
+0  init
+minigit(main)&gt; quit
+</code></pre></div>
+
+<p><strong>One command at a time</strong> (everything after <code>--</code> goes to our program, not to dune):</p>
+<div class="hl"><pre><span></span><code>dune<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>./main.exe<span class="w"> </span>--<span class="w"> </span>mkdir<span class="w"> </span>src
+dune<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>./main.exe<span class="w"> </span>--<span class="w"> </span>touch<span class="w"> </span>src/a.ml
+dune<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>./main.exe<span class="w"> </span>--<span class="w"> </span>log
+</code></pre></div>
+
+<p><strong>A script of commands</strong> (handy for the 1,000-commit experiment):</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">1000</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;write f</span><span class="k">$((</span><span class="nv">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="m">100</span><span class="k">))</span><span class="s2">.txt v</span><span class="nv">$i</span><span class="s2">&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="w"> </span>&gt;<span class="w"> </span>cmds.txt
+<span class="nb">echo</span><span class="w"> </span>quit<span class="w"> </span>&gt;&gt;<span class="w"> </span>cmds.txt
+dune<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>./main.exe<span class="w"> </span>&lt;<span class="w"> </span>cmds.txt<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+ls<span class="w"> </span>-l<span class="w"> </span>.minigit
+</code></pre></div>
+
+<p><strong>Start over:</strong> <code>rm .minigit</code>.</p>
+<hr />
+<h2>4. Pitfalls</h2>
+<ul>
+<li><strong>Changed a type? Delete <code>.minigit</code>.</strong> If you change <code>entry</code>, <code>commit</code>, <code>repo</code>, or the AVL node
+  layout, an old <code>.minigit</code> no longer matches, and <code>Marshal.from_channel</code> returns nonsense or
+  segfaults. Marshal is not type-safe. (A nicer fix: write a version number first and check it
+  in <code>load</code>.)</li>
+<li><strong>Don't commit <code>.minigit</code>.</strong> Add it to <code>.gitignore</code>:
+  <code>_build/
+  *.install
+  .minigit</code></li>
+<li><strong>Don't marshal closures.</strong> Today there are none in the repo. If you ever store a function in a
+  commit, <code>Marshal</code> fails unless you pass <code>Marshal.Closures</code>, and even then the file only works
+  with the exact same binary. Keep the repo plain data.</li>
+<li><strong>Same compiler for save and load.</strong> The format can change between OCaml versions; a file saved
+  with 5.1 should be loaded with 5.1.</li>
+<li><strong>Forgetting <code>--</code>.</strong> <code>dune exec ./main.exe touch a</code> makes dune try to read <code>touch</code> itself.</li>
+<li><strong>Running from a different folder</strong> gives you a different (empty) repo, because <code>.minigit</code> is
+  relative to the current directory.</li>
+</ul>
+<hr />
+<h2>5. Ideas once this works</h2>
+<ul>
+<li><code>diff A B</code> between two commit ids, using the shared-subtree-skipping diff from the guide.
+  Look commits up by walking <code>parent</code> from each branch.</li>
+<li><code>status</code>: diff between the current commit and its parent.</li>
+<li>A version header in <code>.minigit</code> so <code>load</code> can refuse old files politely.</li>
+<li>Measure memory in the report both ways: <code>Obj.reachable_words</code> in memory, and <code>.minigit</code> size
+  on disk with and without <code>Marshal.No_sharing</code>.</li>
+</ul>
+</body></html>

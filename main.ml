@@ -64,3 +64,26 @@ let run message cmd r =
 
 let rec log c =
   c.message :: (match c.parent with None -> [] | Some p -> log p)
+
+(* ---------------- CLI ---------------- *)
+let init_repo () =
+  let root =
+    { id = 0; tree = PathMap.empty; parent = None; message = "init" }
+  in
+  {
+    branches = Branches.add "main" root Branches.empty;
+    head = "main";
+    next_id = 1;
+  }
+
+(* ---- storing: the whole repo is one OCaml value, saved with Marshal ---- *)
+let repo_file = ".minigit"
+
+let save r =
+  Out_channel.with_open_bin repo_file (fun oc -> Marshal.to_channel oc r [])
+
+let load () =
+  if Sys.file_exists repo_file then
+    In_channel.with_open_bin repo_file (fun ic ->
+        (Marshal.from_channel ic : repo))
+  else init_repo ()
