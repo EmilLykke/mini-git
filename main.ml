@@ -63,7 +63,7 @@ let run message cmd r =
     }
 
 let rec log c =
-  c.message :: (match c.parent with None -> [] | Some p -> log p)
+  [ string_of_int c.id ^ ": "] @ (c.message :: (match c.parent with None -> [] | Some p -> log p))
 
 (* ---------------- CLI ---------------- *)
 let init_repo () =
