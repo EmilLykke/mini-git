@@ -91,6 +91,12 @@ let load () =
 (* commandline wuuuhuuuu *)
 
 let write path text tree = PathMap.add path (File text) tree
+let content path = In_channel.with_open_text path In_channel.input_all
+
+let add_file path tree =
+  PathMap.add path (File (content (Path.to_string path))) tree
+
+let cat path tree = PathMap.find_opt path tree
 
 let usage () =
   Printf.eprintf
@@ -103,17 +109,17 @@ let () =
   let repo = load () in
   (* the words after the program name, e.g. ["touch"; "src/a.ml"] *)
   let args = List.tl (Array.to_list Sys.argv) in
-  let p = Path.of_string in
   (* the commit message is the whole command line, e.g. "touch src/a.ml" *)
   let msg = String.concat " " args in
   let repo' =
     match args with
+    | [ "add"; file ] -> run msg (add_file (Path.of_string file)) repo
     | [ "touch"; f ] -> run msg (touch (Path.of_string f)) repo
-    | [ "mkdir"; d ] -> run msg (mkdir (p d)) repo
-    | [ "rm"; x ] -> run msg (rm (p x)) repo
-    | [ "mv"; a; b ] -> run msg (mv (p a) (p b)) repo
+    | [ "mkdir"; d ] -> run msg (mkdir (Path.of_string d)) repo
+    | [ "rm"; x ] -> run msg (rm (Path.of_string x)) repo
+    | [ "mv"; a; b ] -> run msg (mv (Path.of_string a) (Path.of_string b)) repo
     | "write" :: f :: text ->
-        run msg (write (p f) (String.concat " " text)) repo
+        run msg (write (Path.of_string f) (String.concat " " text)) repo
     | [ "ls" ] ->
         PathMap.fold
           (fun path entry () ->
@@ -124,6 +130,12 @@ let () =
         repo
     | [ "log" ] ->
         List.iter print_endline (log (current repo));
+        repo
+    | [ "cat"; c ] ->
+        (match cat (Path.of_string c) (current repo).tree with
+        | Some (File s) -> print_endline s
+        | Some Dir -> print_endline (c ^ " is a directory")
+        | None -> print_endline ("no such file: " ^ c));
         repo
     | _ -> usage ()
   in
