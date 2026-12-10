@@ -87,3 +87,44 @@ let load () =
     In_channel.with_open_bin repo_file (fun ic ->
         (Marshal.from_channel ic : repo))
   else init_repo ()
+
+(* commandline wuuuhuuuu *)
+
+let write path text tree = PathMap.add path (File text) tree
+
+let usage () =
+  Printf.eprintf
+    "usage: %s touch F | mkdir D | rm X | mv A B | write F TEXT | ls | log\n"
+    Sys.argv.(0);
+  exit 1
+
+(* The program that runs *)
+let () =
+  let repo = load () in
+  (* the words after the program name, e.g. ["touch"; "src/a.ml"] *)
+  let args = List.tl (Array.to_list Sys.argv) in
+  let p = Path.of_string in
+  (* the commit message is the whole command line, e.g. "touch src/a.ml" *)
+  let msg = String.concat " " args in
+  let repo' =
+    match args with
+    | [ "touch"; f ] -> run msg (touch (Path.of_string f)) repo
+    | [ "mkdir"; d ] -> run msg (mkdir (p d)) repo
+    | [ "rm"; x ] -> run msg (rm (p x)) repo
+    | [ "mv"; a; b ] -> run msg (mv (p a) (p b)) repo
+    | "write" :: f :: text ->
+        run msg (write (p f) (String.concat " " text)) repo
+    | [ "ls" ] ->
+        PathMap.fold
+          (fun path entry () ->
+            match entry with
+            | Dir -> print_endline (Path.to_string path ^ "/")
+            | File _ -> print_endline (Path.to_string path))
+          (current repo).tree ();
+        repo
+    | [ "log" ] ->
+        List.iter print_endline (log (current repo));
+        repo
+    | _ -> usage ()
+  in
+  save repo'

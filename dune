@@ -16,6 +16,7 @@
 
 (executable
  (name main)
+ (public_name gold2)
  (modules main)
  (libraries avl path)
  ; show warnings in the editor but don't fail the build; -32 hides "unused value"
