@@ -36,3 +36,31 @@ let mv src dst tree =
         PathMap.add (rebase key) node (PathMap.remove key acc)
       else acc)
     tree tree
+
+module Branches = Avl.Make (String)
+
+type commit = {
+  id : int;
+  tree : tree;
+  parent : commit option;
+  message : string;
+}
+
+type repo = { branches : commit Branches.t; head : string; next_id : int }
+
+let current r = Option.get (Branches.find_opt r.head r.branches)
+
+let run message cmd r =
+  let c = current r in
+  let tree' = cmd c.tree in
+  if tree' == c.tree then r (* e.g. touch on an existing file *)
+  else
+    let c' = { id = r.next_id; tree = tree'; parent = Some c; message } in
+    {
+      r with
+      branches = Branches.add r.head c' r.branches;
+      next_id = r.next_id + 1;
+    }
+
+let rec log c =
+  c.message :: (match c.parent with None -> [] | Some p -> log p)
