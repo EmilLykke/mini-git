@@ -31,7 +31,7 @@ module Make (K : ORDERED) : MAP with type key = K.t = struct
   type 'v tree_type =
     | Leaf
     | Node of {
-        key : key; (* was int: now any ordered type *)
+        key : key; (* was int on our first version: now any ordered type *)
         value : 'v;
         height : int;
         left : 'v tree_type;

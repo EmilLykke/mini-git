@@ -6,12 +6,18 @@
  (flags
   (:standard -w -32 -warn-error -a)))
 
+(library
+ (name path)
+ (modules path)
+ (flags
+  (:standard -w -32 -warn-error -a)))
+
 ; main.ml is the program you run with: dune exec ./main.exe
 
 (executable
  (name main)
  (modules main)
- (libraries avl)
+ (libraries avl path)
  ; show warnings in the editor but don't fail the build; -32 hides "unused value"
  (flags
   (:standard -w -32 -warn-error -a)))
