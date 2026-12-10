@@ -63,7 +63,8 @@ let run message cmd r =
     }
 
 let rec log c =
-  [ string_of_int c.id ^ ": "] @ (c.message :: (match c.parent with None -> [] | Some p -> log p))
+  [ string_of_int c.id ^ ": " ]
+  @ (c.message :: (match c.parent with None -> [] | Some p -> log p))
 
 (* ---------------- CLI ---------------- *)
 let init_repo () =
@@ -97,6 +98,11 @@ let add_file path tree =
   PathMap.add path (File (content (Path.to_string path))) tree
 
 let cat path tree = PathMap.find_opt path tree
+
+(* walk back from c until we find the commit with this id *)
+let rec find_commit id c =
+  if c.id = id then Some c
+  else match c.parent with None -> None | Some p -> find_commit id p
 
 let usage () =
   Printf.eprintf
@@ -137,6 +143,23 @@ let () =
         | Some Dir -> print_endline (c ^ " is a directory")
         | None -> print_endline ("no such file: " ^ c));
         repo
+    | [ "revert" ] -> (
+        match (current repo).parent with
+        | Some p -> run msg (fun _ -> p.tree) repo
+        | None ->
+            print_endline "nothing to revert";
+            repo)
+    | [ "revert"; n ] -> (
+        match int_of_string_opt n with
+        | None ->
+            print_endline "usage: revert [commit id]";
+            repo
+        | Some id -> (
+            match find_commit id (current repo) with
+            | Some c -> run msg (fun _ -> c.tree) repo
+            | None ->
+                print_endline ("no commit " ^ n);
+                repo))
     | _ -> usage ()
   in
   save repo'
