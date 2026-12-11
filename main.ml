@@ -156,14 +156,73 @@ let add_file path tree =
 
 let cat path tree = PathMap.find_opt path tree
 
+(* make the disk match target, starting from tree. Only the paths that differ
+   are touched (found with the same diff as the diff command). *)
+let restore target tree =
+  let changes = PathMap.diff ~old:tree target in
+  (* 1. delete what is gone, or what changes between folder and file.
+        Reverse order so a folder's contents go before the folder. *)
+  List.iter
+    (fun (path, before, after) ->
+      let p = Path.to_string path in
+      match (before, after) with
+      | Some _, None | Some Dir, Some (File _) | Some (File _), Some Dir ->
+          if Sys.file_exists p then rmrf p
+      | _ -> ())
+    (List.rev changes);
+  (* 2. create what is new or changed. Sorted order so a folder comes
+        before the files in it. Files get exactly the saved content. *)
+  List.iter
+    (fun (path, _, after) ->
+      let p = Path.to_string path in
+      match after with
+      | Some Dir -> if not (Sys.file_exists p) then Sys.mkdir p 0o777
+      | Some (File s) ->
+          Out_channel.with_open_bin p (fun oc -> output_string oc s)
+      | None -> ())
+    changes;
+  target
+
 (* walk back from c until we find the commit with this id *)
 let rec find_commit id c =
   if c.id = id then Some c
   else match c.parent with None -> None | Some p -> find_commit id p
 
+(* look on every branch, not just the current one *)
+let find_any id r =
+  Branches.fold
+    (fun _ c found ->
+      match found with Some _ -> found | None -> find_commit id c)
+    r.branches None
+
+let print_lines prefix text =
+  String.split_on_char '\n' text
+  |> List.filter (( <> ) "")
+  |> List.iter (fun line -> print_endline ("    " ^ prefix ^ " " ^ line))
+
+(* + added, - removed, ~ changed. Changed files show old then new lines. *)
+let print_diff changes =
+  if changes = [] then print_endline "no differences"
+  else
+    List.iter
+      (fun (path, before, after) ->
+        let p = Path.to_string path in
+        let name = function Dir -> p ^ "/" | File _ -> p in
+        match (before, after) with
+        | None, Some e -> print_endline ("+ " ^ name e)
+        | Some e, None -> print_endline ("- " ^ name e)
+        | Some (File a), Some (File b) ->
+            print_endline ("~ " ^ p);
+            print_lines "-" a;
+            print_lines "+" b
+        | Some _, Some e -> print_endline ("~ " ^ name e)
+        | None, None -> ())
+      changes
+
 let usage () =
   Printf.eprintf
-    "usage: %s touch F | mkdir D | rm X | mv A B | write F TEXT | ls | log\n"
+    "usage: %s touch F | mkdir D | rm X | mv A B | write F TEXT | ls | log | \
+     diff A B\n"
     Sys.argv.(0);
   exit 1
 
@@ -202,7 +261,7 @@ let () =
         repo
     | [ "revert" ] -> (
         match (current repo).parent with
-        | Some p -> run msg (fun _ -> p.tree) repo
+        | Some p -> run msg (restore p.tree) repo
         | None ->
             print_endline "nothing to revert";
             repo)
@@ -213,10 +272,26 @@ let () =
             repo
         | Some id -> (
             match find_commit id (current repo) with
-            | Some c -> run msg (fun _ -> c.tree) repo
+            | Some c -> run msg (restore c.tree) repo
             | None ->
                 print_endline ("no commit " ^ n);
                 repo))
+    | [ "diff"; a; b ] -> (
+        match (int_of_string_opt a, int_of_string_opt b) with
+        | Some ia, Some ib -> (
+            match (find_any ia repo, find_any ib repo) with
+            | Some ca, Some cb ->
+                print_diff (PathMap.diff ~old:ca.tree cb.tree);
+                repo
+            | None, _ ->
+                print_endline ("no commit " ^ a);
+                repo
+            | _, None ->
+                print_endline ("no commit " ^ b);
+                repo)
+        | _ ->
+            print_endline "usage: diff A B (two commit ids)";
+            repo)
     | _ -> usage ()
   in
   save repo'

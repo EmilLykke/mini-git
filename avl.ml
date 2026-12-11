@@ -23,6 +23,10 @@ module type MAP = sig
   val invariant : 'v t -> bool
   val height : 'v t -> int
   val fresh_nodes : old:'v t -> 'v t -> int
+
+  (* keys whose value differs: (key, value in old, value in new), sorted by key.
+     None means the key is missing on that side. *)
+  val diff : old:'v t -> 'v t -> (key * 'v option * 'v option) list
 end
 
 module Make (K : ORDERED) : MAP with type key = K.t = struct
@@ -74,6 +78,42 @@ module Make (K : ORDERED) : MAP with type key = K.t = struct
         else 1 + fresh_nodes ~old n.left + fresh_nodes ~old n.right
 
   let mem key tree = find_opt key tree <> None
+
+  (* Same trick as fresh_nodes: a node that is physically shared with the
+     other tree means the whole subtree is identical, so skip it. Only the
+     nodes a commit actually created get looked at. *)
+  let diff ~old tree =
+    (* keys added or changed: walk new, compare against old *)
+    let rec changed t acc =
+      match t with
+      | Leaf -> acc
+      | Node n ->
+          if find_node n.key old == t then acc
+          else
+            let acc = changed n.left acc in
+            let acc =
+              match find_opt n.key old with
+              | Some v when v == n.value || v = n.value -> acc
+              | before -> (n.key, before, Some n.value) :: acc
+            in
+            changed n.right acc
+    in
+    (* keys removed: walk old, keep keys new does not have *)
+    let rec removed t acc =
+      match t with
+      | Leaf -> acc
+      | Node n ->
+          if find_node n.key tree == t then acc
+          else
+            let acc = removed n.left acc in
+            let acc =
+              if mem n.key tree then acc else (n.key, Some n.value, None) :: acc
+            in
+            removed n.right acc
+    in
+    changed tree (removed old [])
+    |> List.sort (fun (a, _, _) (b, _, _) -> K.compare a b)
+
   let height = function Leaf -> 0 | Node n -> n.height
 
   (* key, value, left, right *)
