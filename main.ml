@@ -16,26 +16,71 @@ let rec is_prefix p q =
   | x :: p', y :: q' -> x = y && is_prefix p' q'
   | _ -> false
 
-let touch path tree =
-  if PathMap.mem path tree then tree else PathMap.add path (File "") tree
+let write_file file message =
+  (* Write message to file *)
+  let oc = open_out file in
+  (* create or truncate file, return channel *)
+  Printf.fprintf oc "%s\n" message;
+  (* write something *)
+  close_out oc
 
-let mkdir path tree = PathMap.add path Dir tree
+(* We give full permission for now as test *)
+let create_newdir path =
+  if not (Sys.file_exists path) then Sys.mkdir path 0o777
+  else print_string "folder already exists\n"
+
+let touch path tree =
+  if PathMap.mem path tree then tree
+  else
+    let _ = write_file (Path.to_string path) "" in
+    PathMap.add path (File "") tree
+
+let mkdir path tree =
+  let _ = create_newdir (Path.to_string path) in
+  PathMap.add path Dir tree
+
+(*
+Source - https://stackoverflow.com/a/56344603
+Posted by ivg, modified by community. See post 'Timeline' for change history
+Retrieved 2026-12-11, License - CC BY-SA 4.0
+*)
+
+let rec rmrf path =
+  match Sys.is_directory path with
+  | true ->
+      Sys.readdir path
+      |> Array.iter (fun name -> rmrf (Filename.concat path name));
+      Sys.rmdir path
+  | false -> Sys.remove path
 
 (* path and everything under it *)
 let rm path tree =
-  PathMap.fold
-    (fun key _ acc ->
-      if is_prefix path key then PathMap.remove key acc else acc)
-    tree tree
+  let newTree =
+    PathMap.fold
+      (fun key _ acc ->
+        if is_prefix path key then PathMap.remove key acc else acc)
+      tree tree
+  in
+  rmrf (Path.to_string path);
+  newTree
+
+(* rename works for both files and folders *)
+let move_on_disk src dst =
+  if Sys.file_exists src then Sys.rename src dst
+  else print_string "no such file or folder\n"
 
 let mv src dst tree =
   let rebase key = dst @ List.filteri (fun i _ -> i >= List.length src) key in
-  PathMap.fold
-    (fun key node acc ->
-      if is_prefix src key then
-        PathMap.add (rebase key) node (PathMap.remove key acc)
-      else acc)
-    tree tree
+  let newTree =
+    PathMap.fold
+      (fun key node acc ->
+        if is_prefix src key then
+          PathMap.add (rebase key) node (PathMap.remove key acc)
+        else acc)
+      tree tree
+  in
+  move_on_disk (Path.to_string src) (Path.to_string dst);
+  newTree
 
 module Branches = Avl.Make (String)
 
@@ -94,8 +139,20 @@ let load () =
 let write path text tree = PathMap.add path (File text) tree
 let content path = In_channel.with_open_text path In_channel.input_all
 
+(* add every parent folder of path as a Dir node:
+   ["hej"; "med"; "nice.txt"] adds ["hej"] and ["hej"; "med"]
+   
+   Kinda like rebase, just the opposite way around*)
+let rec add_parents prefix rest tree =
+  match rest with
+  | [] | [ _ ] -> tree (* last element is the file itself *)
+  | d :: rest' ->
+      let dir = prefix @ [ d ] in
+      add_parents dir rest' (PathMap.add dir Dir tree)
+
 let add_file path tree =
-  PathMap.add path (File (content (Path.to_string path))) tree
+  add_parents [] path tree
+  |> PathMap.add path (File (content (Path.to_string path)))
 
 let cat path tree = PathMap.find_opt path tree
 
